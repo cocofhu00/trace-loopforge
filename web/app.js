@@ -2,10 +2,20 @@
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 
-const C = {
-  violet: '#8b5cf6', violet2: '#a78bfa', cyan: '#22d3ee', amber: '#fbbf24', rose: '#fb7185',
-  emerald: '#34d399', blue: '#60a5fa', slate: '#3b3f55', muted: '#8a8fa6', faint: '#5b6078', text: '#eceef6',
+const PALETTES = {
+  dark: {
+    violet: '#8b5cf6', violet2: '#a78bfa', cyan: '#22d3ee', amber: '#fbbf24', rose: '#fb7185', emerald: '#34d399', blue: '#60a5fa',
+    slate: '#3b3f55', text: '#eceef6', muted: '#8a8fa6', faint: '#5b6078', label: '#aeb2c6', axis: '#6b7089',
+    ink: '255,255,255', cell: '#0b0c13', tooltip: 'rgba(12,14,22,.94)', heatTop: '#fde68a', calTop: '#a5f3fc',
+  },
+  light: {
+    violet: '#7c3aed', violet2: '#8b5cf6', cyan: '#0891b2', amber: '#f59e0b', rose: '#e11d48', emerald: '#10b981', blue: '#3b82f6',
+    slate: '#c7cad8', text: '#11142a', muted: '#5d6279', faint: '#8c91a7', label: '#464b63', axis: '#8c91a7',
+    ink: '17,20,42', cell: '#ffffff', tooltip: 'rgba(255,255,255,.97)', heatTop: '#b45309', calTop: '#0e7490',
+  },
 };
+const C = {};
+const ink = (a) => `rgba(${C.ink},${a})`;
 const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
 // ---------- formatting ----------
@@ -75,38 +85,44 @@ function weekly(days, ...arrays) {
 }
 
 // ---------- charts ----------
-const AXIS = {
-  axisLine: { lineStyle: { color: 'rgba(255,255,255,.08)' } },
-  axisTick: { show: false },
-  axisLabel: { color: '#6b7089', fontSize: 11 },
-  splitLine: { lineStyle: { color: 'rgba(255,255,255,.045)' } },
-  nameTextStyle: { color: '#6b7089' },
-};
-echarts.registerTheme('pulse', {
-  backgroundColor: 'transparent',
-  textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
-  color: [C.violet, C.cyan, C.amber, C.emerald, C.rose, C.blue],
-  categoryAxis: { ...AXIS, splitLine: { show: false } },
-  valueAxis: AXIS,
-  timeAxis: { ...AXIS, splitLine: { show: false } },
-  legend: { textStyle: { color: C.muted, fontSize: 12 }, icon: 'roundRect', itemWidth: 10, itemHeight: 10, itemGap: 16 },
-  tooltip: {
-    backgroundColor: 'rgba(12,14,22,.94)', borderColor: 'rgba(255,255,255,.1)', borderWidth: 1, padding: [10, 14],
-    textStyle: { color: C.text, fontSize: 12 },
-    extraCssText: 'backdrop-filter: blur(10px); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.55);',
-  },
-});
+let AXIS;
+let AXIS_TIP;
+function applyTheme(name) {
+  Object.assign(C, PALETTES[name]);
+  AXIS = {
+    axisLine: { lineStyle: { color: ink(0.08) } },
+    axisTick: { show: false },
+    axisLabel: { color: C.axis, fontSize: 11 },
+    splitLine: { lineStyle: { color: ink(0.05) } },
+    nameTextStyle: { color: C.axis },
+  };
+  AXIS_TIP = { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: ink(0.18) } } };
+  echarts.registerTheme('pulse', {
+    backgroundColor: 'transparent',
+    textStyle: { fontFamily: getComputedStyle(document.body).fontFamily },
+    color: [C.violet, C.cyan, C.amber, C.emerald, C.rose, C.blue],
+    categoryAxis: { ...AXIS, splitLine: { show: false } },
+    valueAxis: AXIS,
+    timeAxis: { ...AXIS, splitLine: { show: false } },
+    legend: { textStyle: { color: C.muted, fontSize: 12 }, icon: 'roundRect', itemWidth: 10, itemHeight: 10, itemGap: 16 },
+    tooltip: {
+      backgroundColor: C.tooltip, borderColor: ink(0.1), borderWidth: 1, padding: [10, 14],
+      textStyle: { color: C.text, fontSize: 12 },
+      extraCssText: `backdrop-filter: blur(10px); border-radius: 12px; box-shadow: 0 16px 40px ${name === 'light' ? 'rgba(17,20,42,.14)' : 'rgba(0,0,0,.55)'};`,
+    },
+  });
+}
+applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 
 const GRID = { left: 6, right: 14, top: 36, bottom: 6, containLabel: true };
-const AXIS_TIP = { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: 'rgba(255,255,255,.18)' } } };
 const ZOOM = (start = 0) => [
   { type: 'inside', start },
   {
-    type: 'slider', start, height: 18, bottom: 4, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,.03)',
-    fillerColor: 'rgba(139,92,246,.14)', handleSize: '90%', handleStyle: { color: C.violet2, borderColor: C.violet2 },
-    moveHandleSize: 0, textStyle: { color: '#6b7089', fontSize: 10 },
-    dataBackground: { lineStyle: { color: 'rgba(139,92,246,.5)' }, areaStyle: { color: 'rgba(139,92,246,.12)' } },
-    selectedDataBackground: { lineStyle: { color: C.violet2 }, areaStyle: { color: 'rgba(139,92,246,.25)' } },
+    type: 'slider', start, height: 18, bottom: 4, borderColor: 'transparent', backgroundColor: ink(0.03),
+    fillerColor: alpha(C.violet, 0.14), handleSize: '90%', handleStyle: { color: C.violet2, borderColor: C.violet2 },
+    moveHandleSize: 0, textStyle: { color: C.axis, fontSize: 10 },
+    dataBackground: { lineStyle: { color: alpha(C.violet, 0.5) }, areaStyle: { color: alpha(C.violet, 0.12) } },
+    selectedDataBackground: { lineStyle: { color: C.violet2 }, areaStyle: { color: alpha(C.violet, 0.25) } },
   },
 ];
 const emptyOption = (text) => ({
@@ -131,10 +147,10 @@ function hbar(items, { color = C.violet, highlight, labelWidth = 120 } = {}) {
     xAxis: { type: 'value', show: false },
     yAxis: {
       type: 'category', data: rows.map((r) => r.label), axisLine: { show: false },
-      axisLabel: { color: '#aeb2c6', fontSize: 12, width: labelWidth, overflow: 'truncate' },
+      axisLabel: { color: C.label, fontSize: 12, width: labelWidth, overflow: 'truncate' },
     },
     series: [{
-      type: 'bar', barWidth: 12, showBackground: true, backgroundStyle: { color: 'rgba(255,255,255,.03)', borderRadius: 6 },
+      type: 'bar', barWidth: 12, showBackground: true, backgroundStyle: { color: ink(0.035), borderRadius: 6 },
       data: rows.map((r) => ({
         value: r.value,
         itemStyle: { borderRadius: 6, color: typeof color === 'function' ? color(r) : highlight?.(r) ? grad(alpha(C.amber, 0.6), C.amber, true) : grad(alpha(color, 0.35), color, true) },
@@ -173,9 +189,9 @@ function heatmap(grid, color = C.violet) {
     yAxis: { type: 'category', data: WEEKDAYS, inverse: true, axisLine: { show: false } },
     visualMap: {
       min: 0, max, orient: 'horizontal', left: 'center', bottom: 0, itemHeight: 120, itemWidth: 10, calculable: false,
-      textStyle: { color: C.faint, fontSize: 10 }, inRange: { color: ['rgba(255,255,255,.03)', alpha(color, 0.45), color, '#fde68a'] },
+      textStyle: { color: C.faint, fontSize: 10 }, inRange: { color: [ink(0.04), alpha(color, 0.45), color, C.heatTop] },
     },
-    series: [{ type: 'heatmap', data, itemStyle: { borderColor: '#07080d', borderWidth: 3, borderRadius: 5 }, emphasis: { itemStyle: { borderColor: '#fff', borderWidth: 1 } } }],
+    series: [{ type: 'heatmap', data, itemStyle: { borderColor: C.cell, borderWidth: 3, borderRadius: 5 }, emphasis: { itemStyle: { borderColor: C.text, borderWidth: 1 } } }],
   };
 }
 
@@ -187,7 +203,7 @@ function donut(items, center, colors) {
     legend: { orient: 'vertical', right: 4, top: 'middle', textStyle: { color: C.muted, fontSize: 12 } },
     color: colors,
     series: [{
-      type: 'pie', radius: ['56%', '80%'], center: ['36%', '50%'], padAngle: 2, itemStyle: { borderRadius: 6, borderColor: '#0a0b11', borderWidth: 2 },
+      type: 'pie', radius: ['56%', '80%'], center: ['36%', '50%'], padAngle: 2, itemStyle: { borderRadius: 6, borderColor: C.cell, borderWidth: 2 },
       label: {
         show: true, position: 'center', formatter: () => center, color: C.text, fontSize: 18, fontWeight: 600, lineHeight: 24,
         rich: { s: { fontSize: 11, color: C.muted, fontWeight: 400, lineHeight: 18 } },
@@ -282,16 +298,14 @@ function renderHero(S) {
     el.remove();
     return;
   }
-  const chart = echarts.init(el, 'pulse');
-  instances.heroSpark = chart;
-  chart.setOption({
+  renderers.heroSpark = () => ({
     grid: { left: 0, right: 0, top: 10, bottom: 0 },
     xAxis: { type: 'time', show: false },
     yAxis: { type: 'value', show: false, scale: true },
     tooltip: { ...AXIS_TIP, formatter: (p) => `${dateTimeCN(new Date(p[0].value[0]).toISOString())}<br/><b>${fmt(p[0].value[1])}</b> Stars` },
     series: [{
       type: 'line', data: S.starLine, smooth: S.starLine.length >= 20 ? 0.35 : false, showSymbol: false, lineStyle: { width: 2, color: C.amber },
-      areaStyle: { color: grad('rgba(251,191,36,.28)', 'rgba(251,191,36,0)') },
+      areaStyle: { color: grad(alpha(C.amber, 0.28), alpha(C.amber, 0)) },
     }],
   });
 }
@@ -302,7 +316,7 @@ function timeLabel(value) {
   return time === '00:00' ? date.slice(5) : `${time}\n{d|${date.slice(5)}}`;
 }
 
-function renderKpis(S, snapshots) {
+function renderKpis(S, snapshots, { animate = true } = {}) {
   const k = S.kpis;
   const snapSpark = (key) => snapshots.map((s) => s[key]);
   const snapDelta = (key, days) => {
@@ -319,14 +333,14 @@ function renderKpis(S, snapshots) {
   ];
   $('#kpis').innerHTML = cards.map((c) => {
     const cls = c.d == null ? '' : c.invert ? (c.d > 0 ? 'neg' : '') : c.d < 0 ? 'neg' : '';
-    return `<div class="card kpi reveal">
+    return `<div class="card kpi reveal${animate ? '' : ' in'}">
       <div class="kpi-label"><i style="background:${c.color};box-shadow:0 0 10px ${c.color}"></i>${c.label}</div>
-      <div class="kpi-value" data-to="${c.value}">0</div>
+      <div class="kpi-value" data-to="${c.value}">${animate ? 0 : fmt(c.value)}</div>
       <div class="kpi-delta">${c.d == null ? '7 天变化积累中' : `<b class="${cls}">${signed(c.d)}</b> 近 7 天`}</div>
       ${spark(c.spark ?? [], c.color)}
     </div>`;
   }).join('');
-  $$('.kpi-value').forEach((el) => countUp(el, Number(el.dataset.to), 1300));
+  if (animate) $$('.kpi-value').forEach((el) => countUp(el, Number(el.dataset.to), 1300));
 }
 
 function renderGrowth(S) {
@@ -348,8 +362,8 @@ function renderGrowth(S) {
         dataZoom: ZOOM(),
         series: [{
           name: 'Stars', type: 'line', data: S.starLine, smooth: S.starLine.length >= 20 ? 0.3 : false, showSymbol: S.starLine.length < 40, symbolSize: 6,
-          lineStyle: { width: 2.5, color: grad(C.amber, '#f59e0b', true), shadowColor: 'rgba(251,191,36,.4)', shadowBlur: 12 },
-          itemStyle: { color: C.amber }, areaStyle: { color: grad('rgba(251,191,36,.3)', 'rgba(251,191,36,0)') },
+          lineStyle: { width: 2.5, color: grad(C.amber, '#f59e0b', true), shadowColor: alpha(C.amber, 0.4), shadowBlur: 12 },
+          itemStyle: { color: C.amber }, areaStyle: { color: grad(alpha(C.amber, 0.3), alpha(C.amber, 0)) },
         }],
       };
     }
@@ -362,7 +376,7 @@ function renderGrowth(S) {
         yAxis: [{ type: 'value', splitNumber: 4 }, { type: 'value', splitLine: { show: false }, splitNumber: 4 }],
         dataZoom: ZOOM(),
         series: [
-          { name: 'Fork 累计', type: 'line', data: s.forksCum, smooth: 0.3, showSymbol: false, lineStyle: { width: 2.5, color: C.cyan }, itemStyle: { color: C.cyan }, areaStyle: { color: grad('rgba(34,211,238,.28)', 'rgba(34,211,238,0)') } },
+          { name: 'Fork 累计', type: 'line', data: s.forksCum, smooth: 0.3, showSymbol: false, lineStyle: { width: 2.5, color: C.cyan }, itemStyle: { color: C.cyan }, areaStyle: { color: grad(alpha(C.cyan, 0.28), alpha(C.cyan, 0)) } },
           { name: '每日新增', type: 'bar', yAxisIndex: 1, data: s.forks, barMaxWidth: 8, itemStyle: { color: alpha(C.violet, 0.65), borderRadius: [3, 3, 0, 0] } },
         ],
       };
@@ -462,7 +476,7 @@ function renderAudience(S) {
       series: [{
         type: 'gauge', startAngle: 215, endAngle: -35, min: 0, max: 100, radius: '92%', center: ['50%', '56%'],
         progress: { show: true, width: 14, roundCap: true, itemStyle: { color: grad(alpha(color, 0.6), color, true), shadowColor: alpha(color, 0.5), shadowBlur: 16 } },
-        axisLine: { roundCap: true, lineStyle: { width: 14, color: [[1, 'rgba(255,255,255,.06)']] } },
+        axisLine: { roundCap: true, lineStyle: { width: 14, color: [[1, ink(0.07)]] } },
         axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false }, pointer: { show: false }, anchor: { show: false },
         title: { show: true, offsetCenter: [0, '34%'], color: C.muted, fontSize: 12 },
         detail: { offsetCenter: [0, '-2%'], fontSize: 44, fontWeight: 700, color: C.text, formatter: '{value}' },
@@ -477,7 +491,7 @@ function renderAudience(S) {
   renderers.regions = () => {
     const a = A[key];
     return a.regions.length
-      ? hbar(a.regions, { color: (r) => (r.label === '其他' ? 'rgba(255,255,255,.14)' : r.label.startsWith('中国') ? grad(alpha(C.rose, 0.35), C.rose, true) : grad(alpha(C.cyan, 0.35), C.cyan, true)), labelWidth: 80 })
+      ? hbar(a.regions, { color: (r) => (r.label === '其他' ? ink(0.16) : r.label.startsWith('中国') ? grad(alpha(C.rose, 0.35), C.rose, true) : grad(alpha(C.cyan, 0.35), C.cyan, true)), labelWidth: 80 })
       : emptyOption('暂无填写地区的用户');
   };
   renderers.accountAge = () => {
@@ -520,8 +534,8 @@ function renderHealth(S) {
     yAxis: { type: 'value', splitNumber: 4 },
     dataZoom: ZOOM(),
     series: [
-      { name: '未关闭 PR', type: 'line', data: s.openPrs, smooth: 0.3, showSymbol: false, lineStyle: { width: 2.5, color: C.rose }, itemStyle: { color: C.rose }, areaStyle: { color: grad('rgba(251,113,133,.25)', 'rgba(251,113,133,0)') } },
-      { name: '未关闭 Issue', type: 'line', data: s.openIssues, smooth: 0.3, showSymbol: false, lineStyle: { width: 2.5, color: C.amber }, itemStyle: { color: C.amber }, areaStyle: { color: grad('rgba(251,191,36,.18)', 'rgba(251,191,36,0)') } },
+      { name: '未关闭 PR', type: 'line', data: s.openPrs, smooth: 0.3, showSymbol: false, lineStyle: { width: 2.5, color: C.rose }, itemStyle: { color: C.rose }, areaStyle: { color: grad(alpha(C.rose, 0.25), alpha(C.rose, 0)) } },
+      { name: '未关闭 Issue', type: 'line', data: s.openIssues, smooth: 0.3, showSymbol: false, lineStyle: { width: 2.5, color: C.amber }, itemStyle: { color: C.amber }, areaStyle: { color: grad(alpha(C.amber, 0.18), alpha(C.amber, 0)) } },
     ],
   });
   renderers.openAge = () => ({
@@ -572,17 +586,17 @@ function renderCode(S) {
       tooltip: { formatter: (p) => `${p.value[0]}<br/><b>${fmt(p.value[1])}</b> commits` },
       visualMap: {
         show: false, min: 0, max,
-        inRange: { color: ['rgba(139,92,246,.22)', '#8b5cf6', '#22d3ee', '#a5f3fc'] },
+        inRange: { color: [alpha(C.violet, 0.22), C.violet, C.cyan, C.calTop] },
       },
       calendar: {
         range: K.calendarRange, cellSize: [cell, cell], top: 28, left: 34, right: 8,
-        itemStyle: { color: 'rgba(255,255,255,.035)', borderColor: '#07080d', borderWidth: 3 },
+        itemStyle: { color: ink(0.04), borderColor: C.cell, borderWidth: 3 },
         splitLine: { show: false },
         dayLabel: { firstDay: 1, nameMap: ['日', '一', '二', '三', '四', '五', '六'], color: C.faint, fontSize: 10 },
         monthLabel: { nameMap: 'ZH', color: C.muted, fontSize: 11 },
         yearLabel: { show: false },
       },
-      series: [{ type: 'heatmap', coordinateSystem: 'calendar', data: K.calendar, itemStyle: { borderRadius: 3, borderColor: '#07080d', borderWidth: 3 } }],
+      series: [{ type: 'heatmap', coordinateSystem: 'calendar', data: K.calendar, itemStyle: { borderRadius: 3, borderColor: C.cell, borderWidth: 3 } }],
     };
   };
   const wk = weekly(s.days, s.commits, s.additions, s.deletions);
@@ -711,6 +725,27 @@ async function main() {
   renderCode(S);
   renderSignals(S, reports, alertsSent);
   observe();
+  setupTheme(() => renderKpis(S, snapshots, { animate: false }));
+}
+
+function setupTheme(onChange) {
+  const root = document.documentElement;
+  const apply = (name, persist) => {
+    if (persist) localStorage.setItem('theme', name);
+    root.dataset.theme = name;
+    $('meta[name="theme-color"]').content = name === 'light' ? '#f5f6fb' : '#05060a';
+    applyTheme(name);
+    for (const [key, chart] of Object.entries(instances)) {
+      chart.dispose();
+      delete instances[key];
+    }
+    $$('[data-chart]').forEach((el) => draw(el.dataset.chart));
+    onChange();
+  };
+  $('#theme-toggle').addEventListener('click', () => apply(root.dataset.theme === 'light' ? 'dark' : 'light', true));
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+    if (!localStorage.getItem('theme')) apply(e.matches ? 'light' : 'dark', false);
+  });
 }
 
 main();
