@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LoopForge Pulse · 开源增长看板</title>
+  <meta name="description" content="Tencent/LoopForge 的 Star、Fork、Issue、PR 与代码活动实时追踪看板，每 30 分钟自动更新。" />
+  <meta name="theme-color" content="#05060a" />
+  <meta property="og:title" content="LoopForge Pulse · 开源增长看板" />
+  <meta property="og:description" content="Star 增长、用户画像、社区健康与代码活动，一页看全。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2305060a'/%3E%3Cpath d='M14 38c6-14 12-14 18 0s12 14 18 0' stroke='url(%23g)' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <div class="aurora a1"></div>
+    <div class="aurora a2"></div>
+    <div class="aurora a3"></div>
+    <div class="grid-lines"></div>
+  </div>
+
+  <header class="nav">
+    <a class="brand" href="#overview">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="rgba(255,255,255,.06)"/><path d="M14 38c6-14 12-14 18 0s12 14 18 0" stroke="url(#lg)" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+      <span>LoopForge <b>Pulse</b></span>
+    </a>
+    <nav class="links">
+      <a href="#growth">增长</a>
+      <a href="#audience">用户画像</a>
+      <a href="#health">社区健康</a>
+      <a href="#code">代码活动</a>
+      <a href="#alerts">告警与周报</a>
+    </nav>
+    <div class="nav-right">
+      <span class="live"><i></i><span id="updated">加载中…</span></span>
+      <a class="btn-ghost" id="repo-link" href="https://github.com/Tencent/LoopForge" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section id="overview" class="hero">
+      <div class="hero-copy reveal">
+        <p class="eyebrow"><span class="pill">开源增长追踪</span><span id="repo-name">Tencent / LoopForge</span></p>
+        <h1><span class="grad">LoopForge</span><br />增长脉搏</h1>
+        <p class="lede" id="repo-desc"></p>
+        <div class="chips" id="repo-chips"></div>
+      </div>
+      <div class="hero-card card reveal">
+        <div class="star-head">
+          <span class="star-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/></svg>
+          </span>
+          <span>GitHub Stars</span>
+        </div>
+        <div class="star-count" id="star-count" data-count>0</div>
+        <div class="star-deltas" id="star-deltas"></div>
+        <div class="milestone">
+          <div class="milestone-row"><span id="ms-label">下一个里程碑</span><b id="ms-eta"></b></div>
+          <div class="bar"><i id="ms-bar"></i></div>
+          <div class="milestone-row sub"><span id="ms-range"></span><span id="ms-basis"></span></div>
+        </div>
+        <div class="hero-spark" id="hero-spark"></div>
+      </div>
+    </section>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section id="growth" class="section">
+      <div class="section-head reveal">
+        <p class="kicker">01 · Growth</p>
+        <h2>增长趋势</h2>
+        <p class="sub" id="growth-note"></p>
+      </div>
+      <div class="grid">
+        <article class="card span-9 reveal">
+          <div class="card-head">
+            <h3 id="growth-title">Star 总数</h3>
+            <div class="seg" id="growth-tabs">
+              <button data-v="stars" class="on">Star</button>
+              <button data-v="forks">Fork</button>
+              <button data-v="daily">每日新增</button>
+            </div>
+          </div>
+          <div class="chart xl" data-chart="growth"></div>
+        </article>
+        <aside class="card span-3 stat-stack reveal" id="growth-stats"></aside>
+        <article class="card span-7 reveal">
+          <div class="card-head"><h3>每周新增 Fork</h3><span class="hint">Fork 后有推送记录视为活跃</span></div>
+          <div class="chart" data-chart="forkActive"></div>
+        </article>
+        <article class="card span-5 reveal">
+          <div class="card-head"><h3 id="forks-title">近期活跃 Fork</h3><span class="hint" id="forks-hint">按最近推送时间</span></div>
+          <ol class="rank" id="top-forks"></ol>
+        </article>
+      </div>
+    </section>
+
+    <section id="audience" class="section">
+      <div class="section-head reveal">
+        <p class="kicker">02 · Audience</p>
+        <h2>用户画像</h2>
+        <p class="sub" id="audience-note"></p>
+        <div class="seg big" id="audience-tabs">
+          <button data-v="stargazers" class="on">新 Star 用户</button>
+          <button data-v="forkers">Fork 用户</button>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card span-4 reveal">
+          <div class="card-head"><h3>账号可信度</h3><span class="hint" title="注册不足 30 天且几乎无粉丝/仓库，或零粉丝、零关注、零仓库的账号视为低活跃">低活跃账号越少越高 ⓘ</span></div>
+          <div class="chart" data-chart="trust"></div>
+        </article>
+        <article class="card span-8 reveal">
+          <div class="card-head"><h3>画像速览</h3><span class="hint" id="audience-sample"></span></div>
+          <div class="facts" id="audience-facts"></div>
+        </article>
+        <article class="card span-6 reveal">
+          <div class="card-head"><h3>公司 / 机构 TOP 15</h3><span class="hint" id="company-hint"></span></div>
+          <div class="chart tall" data-chart="companies"></div>
+        </article>
+        <article class="card span-6 reveal">
+          <div class="card-head"><h3>地区分布</h3><span class="hint" id="region-hint"></span></div>
+          <div class="chart tall" data-chart="regions"></div>
+        </article>
+        <article class="card span-4 reveal">
+          <div class="card-head"><h3>账号年龄</h3><span class="hint">Star / Fork 时的账号年龄</span></div>
+          <div class="chart" data-chart="accountAge"></div>
+        </article>
+        <article class="card span-4 reveal">
+          <div class="card-head"><h3>粉丝数分布</h3></div>
+          <div class="chart" data-chart="followers"></div>
+        </article>
+        <article class="card span-4 reveal">
+          <div class="card-head"><h3>注册年份</h3></div>
+          <div class="chart" data-chart="signupYears"></div>
+        </article>
+        <article class="card span-8 reveal">
+          <div class="card-head"><h3>活跃时段</h3><span class="hint">北京时间 · 星期 × 小时</span></div>
+          <div class="chart" data-chart="audienceHeat"></div>
+        </article>
+        <article class="card span-4 reveal">
+          <div class="card-head"><h3>高影响力用户</h3><span class="hint">粉丝 ≥ 300</span></div>
+          <ul class="people" id="influencers"></ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="health" class="section">
+      <div class="section-head reveal">
+        <p class="kicker">03 · Community</p>
+        <h2>社区健康</h2>
+        <p class="sub">Issue 与 PR 的响应速度、积压与贡献结构。首次响应指作者以外的真人首次评论或评审。</p>
+      </div>
+      <div class="metric-strip reveal" id="health-metrics"></div>
+      <div class="grid">
+        <article class="card span-8 reveal">
+          <div class="card-head"><h3>积压趋势</h3><span class="hint">每日未关闭数量</span></div>
+          <div class="chart tall" data-chart="backlog"></div>
+        </article>
+        <article class="card span-4 reveal">
+          <div class="card-head"><h3>未关闭时长</h3></div>
+          <div class="chart tall" data-chart="openAge"></div>
+        </article>
+        <article class="card span-8 reveal">
+          <div class="card-head">
+            <h3>每周吞吐</h3>
+            <div class="seg" id="flow-tabs">
+              <button data-v="prs" class="on">PR</button>
+              <button data-v="issues">Issue</button>
+            </div>
+          </div>
+          <div class="chart" data-chart="flow"></div>
+        </article>
+        <article class="card span-4 reveal">
+          <div class="card-head"><h3>PR 规模</h3><span class="hint">新增 + 删除行数</span></div>
+          <div class="chart" data-chart="prSize"></div>
+        </article>
+        <article class="card span-6 reveal">
+          <div class="card-head"><h3>Issue 标签 TOP</h3></div>
+          <div class="chart" data-chart="labels"></div>
+        </article>
+        <article class="card span-6 reveal">
+          <div class="card-head"><h3>PR 作者榜</h3><span class="hint">紫色为外部贡献者</span></div>
+          <ol class="rank" id="pr-authors"></ol>
+        </article>
+      </div>
+    </section>
+
+    <section id="code" class="section">
+      <div class="section-head reveal">
+        <p class="kicker">04 · Code</p>
+        <h2>代码活动</h2>
+        <p class="sub" id="code-note"></p>
+      </div>
+      <div class="grid">
+        <article class="card span-12 reveal">
+          <div class="card-head"><h3>提交日历</h3><span class="hint">近一年 · 默认分支</span></div>
+          <div class="chart calendar" data-chart="calendar"></div>
+        </article>
+        <article class="card span-7 reveal">
+          <div class="card-head"><h3>每周提交与代码变更</h3></div>
+          <div class="chart tall" data-chart="weeklyCode"></div>
+        </article>
+        <article class="card span-5 reveal">
+          <div class="card-head"><h3>贡献者榜</h3><span class="hint">按 commit 数</span></div>
+          <div class="table-wrap"><table class="contrib" id="contributors"></table></div>
+        </article>
+        <article class="card span-8 reveal">
+          <div class="card-head"><h3>提交时段</h3><span class="hint">北京时间 · 星期 × 小时</span></div>
+          <div class="chart" data-chart="codeHeat"></div>
+        </article>
+        <article class="card span-4 reveal">
+          <div class="card-head"><h3>近 30 天新贡献者</h3></div>
+          <ul class="people" id="new-contributors"></ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="alerts" class="section">
+      <div class="section-head reveal">
+        <p class="kicker">05 · Signals</p>
+        <h2>告警与周报</h2>
+        <p class="sub">异常检测每 3 小时运行一次，新告警会自动在仓库中开 issue；周报每周一 09:00（北京时间）发布。</p>
+      </div>
+      <div class="grid">
+        <article class="card span-7 reveal">
+          <div class="card-head"><h3>告警</h3><span class="hint" id="alert-count"></span></div>
+          <ul class="alerts" id="alert-list"></ul>
+        </article>
+        <article class="card span-5 reveal">
+          <div class="card-head"><h3>周报</h3><a class="hint link" id="reports-link" target="_blank" rel="noopener">全部 →</a></div>
+          <ul class="reports" id="report-list"></ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <b>LoopForge Pulse</b> · 非官方社区看板，数据来自 GitHub API。
+      <span id="footer-tracking"></span>
+    </div>
+    <div class="footer-links">
+      <a id="footer-repo" target="_blank" rel="noopener">源码与数据</a>
+      <a href="#method" id="method-toggle">统计口径</a>
+    </div>
+    <div class="method" id="method" hidden>
+      <p><b>Star 数据：</b>GitHub 已不再开放仓库的 stargazer 列表。Star 总数每 30 分钟记录一次精确值；新 Star 用户通过仓库事件流（WatchEvent）实时捕获，再查询其公开资料做画像。捕获率 = 捕获人数 ÷ 同期 Star 净增。</p>
+      <p><b>Fork 用户：</b>Fork 列表完整可查，画像基于全部个人账号的 Fork。</p>
+      <p><b>低活跃账号：</b>操作时注册不足 30 天且粉丝 ≤ 1、公开仓库 ≤ 1，或粉丝、关注、公开仓库均为 0。</p>
+      <p><b>时间：</b>所有按天统计均使用北京时间（UTC+8）。外部贡献者指作者关联不是 OWNER / MEMBER / COLLABORATOR。</p>
+      <p><b>隐私：</b>公开数据仅保存粉丝 ≥ 300 的账号名，其余用户只保留匿名 ID 与聚合所需字段。</p>
+    </div>
+  </footer>
+
+  <script src="vendor/echarts.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

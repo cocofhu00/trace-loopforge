@@ -1,0 +1,17 @@
+{
+  "name": "trace-loopforge",
+  "private": true,
+  "type": "module",
+  "description": "Tencent/LoopForge 开源增长看板：Star、Fork、Issue、PR 与代码活动追踪",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "collect": "node scripts/collect.mjs",
+    "fetch": "node scripts/fetch.mjs",
+    "analyze": "node scripts/fetch.mjs --offline",
+    "report": "node scripts/report.mjs",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && python3 -m http.server 4173 -d _site"
+  }
+}
