@@ -46,14 +46,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
 
-      - name: Full refresh (scheduled runs only every ~3h)
+      - name: Full refresh
         id: full
-        run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            node scripts/fetch.mjs --if-stale=170
-          else
-            node scripts/fetch.mjs
-          fi
+        run: node scripts/fetch.mjs
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
 

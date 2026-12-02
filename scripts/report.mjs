@@ -48,7 +48,7 @@ export function buildReport(summary, snapshots) {
   if (stars == null && snapEnd && snapStart && snapEnd !== snapStart) stars = snapEnd.stars - snapStart.stars;
   const [forks, forksPrev] = metric('forks');
   const [issuesOpened, issuesOpenedPrev] = metric('issuesOpened');
-  const [issuesClosed] = metric('issuesClosed');
+  const [issuesClosed, issuesClosedPrev] = metric('issuesClosed');
   const [prsOpened, prsOpenedPrev] = metric('prsOpened');
   const [prsMerged, prsMergedPrev] = metric('prsMerged');
   const [commits, commitsPrev] = metric('commits');
@@ -59,6 +59,7 @@ export function buildReport(summary, snapshots) {
   const weekAlerts = summary.alerts.filter((a) => a.date >= from && a.date <= to);
   const k = summary.kpis;
   const site = pagesUrl();
+  const trackingDay = summary.tracking.since.slice(0, 10);
 
   const lines = [
     `## LoopForge 周报 ${week}（${from} ~ ${to}）`,
@@ -69,10 +70,10 @@ export function buildReport(summary, snapshots) {
     '',
     '| 指标 | 本周 | 上周 |',
     '|---|---:|---:|',
-    `| 新增 Star | ${signed(stars)} ${trend(stars, starsPrev)} | ${signed(starsPrev)} |`,
+    `| 新增 Star | ${stars == null ? `跟踪中（自 ${trackingDay} 起记录）` : `${signed(stars)} ${trend(stars, starsPrev)}`} | ${signed(starsPrev)} |`,
     `| 新增 Fork | ${signed(forks)} ${trend(forks, forksPrev)} | ${signed(forksPrev)} |`,
     `| 新建 Issue | ${fmt(issuesOpened)} ${trend(issuesOpened, issuesOpenedPrev)} | ${fmt(issuesOpenedPrev)} |`,
-    `| 关闭 Issue | ${fmt(issuesClosed)} | — |`,
+    `| 关闭 Issue | ${fmt(issuesClosed)} ${trend(issuesClosed, issuesClosedPrev)} | ${fmt(issuesClosedPrev)} |`,
     `| 新建 PR | ${fmt(prsOpened)} ${trend(prsOpened, prsOpenedPrev)} | ${fmt(prsOpenedPrev)} |`,
     `| 合并 PR | ${fmt(prsMerged)} ${trend(prsMerged, prsMergedPrev)} | ${fmt(prsMergedPrev)} |`,
     `| Commit（${summary.repo.defaultBranch}） | ${fmt(commits)} ${trend(commits, commitsPrev)} | ${fmt(commitsPrev)} |`,
@@ -93,7 +94,7 @@ export function buildReport(summary, snapshots) {
   if (site) lines.push(`完整看板：${site}`, '');
   lines.push('<sub>由 trace-loopforge 自动生成 · 时间均为北京时间</sub>');
 
-  return { week, from, to, title: `LoopForge 周报 ${week}：Star ${signed(stars)}，PR 合并 ${fmt(prsMerged)}`, body: lines.join('\n'), stats: { stars, forks, prsMerged, commits } };
+  return { week, from, to, title: `LoopForge 周报 ${week}：${stars == null ? '' : `Star ${signed(stars)}，`}Fork ${signed(forks)}，PR 合并 ${fmt(prsMerged)}，Commit ${fmt(commits)}`, body: lines.join('\n'), stats: { stars, forks, prsMerged, commits } };
 }
 
 async function main() {
