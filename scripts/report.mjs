@@ -38,7 +38,9 @@ export function buildReport(summary, snapshots) {
   const end = s.days.length - 2;
   const from = s.days[Math.max(0, end - 6)];
   const to = s.days[end];
-  const week = isoWeek(to);
+  // Scheduled runs (Monday) cover a full ISO week; manual runs on other days get a date-range label.
+  const isFullWeek = new Date(`${to}T00:00:00Z`).getUTCDay() === 0;
+  const week = isFullWeek ? isoWeek(to) : `${from.slice(5)} ~ ${to.slice(5)}`;
   const metric = (key) => [windowSum(s[key], end, 7), windowSum(s[key], end - 7, 7)];
 
   const snapAt = (date) => [...snapshots].reverse().find((r) => r.date <= date);
@@ -62,7 +64,7 @@ export function buildReport(summary, snapshots) {
   const trackingDay = summary.tracking.since.slice(0, 10);
 
   const lines = [
-    `## LoopForge 周报 ${week}（${from} ~ ${to}）`,
+    isFullWeek ? `## LoopForge 周报 ${week}（${from} ~ ${to}）` : `## LoopForge 周报（${from} ~ ${to}）`,
     '',
     `> 当前 **${fmt(k.stars.value)}** Star · **${fmt(k.forks.value)}** Fork · **${fmt(k.contributors.value)}** 位贡献者 · 未关闭 Issue **${fmt(k.openIssues.value)}** / PR **${fmt(k.openPrs.value)}**`,
     '',
@@ -106,8 +108,8 @@ async function main() {
     return;
   }
   const reports = await readJson('reports.json', []);
-  if (reports.some((r) => r.week === report.week)) {
-    console.log(`${report.week} 周报已发布过，跳过`);
+  if (reports.some((r) => r.from === report.from && r.to === report.to)) {
+    console.log(`${report.from} ~ ${report.to} 周报已发布过，跳过`);
     return;
   }
   const url = await openIssue(createClient(token()), { title: report.title, body: report.body, label: 'weekly-report' });
