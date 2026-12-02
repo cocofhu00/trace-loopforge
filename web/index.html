@@ -90,10 +90,13 @@
         <article class="card span-9 reveal">
           <div class="card-head">
             <h3 id="growth-title">Star 总数</h3>
-            <div class="seg" id="growth-tabs">
-              <button data-v="stars" class="on">Star</button>
-              <button data-v="forks">Fork</button>
-              <button data-v="daily">每日新增</button>
+            <div class="tools">
+              <div class="seg mini" id="growth-range" aria-label="时间范围"></div>
+              <div class="seg" id="growth-tabs">
+                <button data-v="stars" class="on">Star</button>
+                <button data-v="forks">Fork</button>
+                <button data-v="daily">每日新增</button>
+              </div>
             </div>
           </div>
           <div class="chart xl" data-chart="growth"></div>
@@ -169,7 +172,7 @@
       <div class="metric-strip reveal" id="health-metrics"></div>
       <div class="grid">
         <article class="card span-8 reveal">
-          <div class="card-head"><h3>积压趋势</h3><span class="hint">每日未关闭数量</span></div>
+          <div class="card-head"><h3>积压趋势 <span class="hint">每日未关闭数量</span></h3><div class="seg mini" id="backlog-range" aria-label="时间范围"></div></div>
           <div class="chart tall" data-chart="backlog"></div>
         </article>
         <article class="card span-4 reveal">

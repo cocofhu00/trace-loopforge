@@ -115,16 +115,44 @@ function applyTheme(name) {
 applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 
 const GRID = { left: 6, right: 14, top: 36, bottom: 6, containLabel: true };
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const ZOOM_GRID_BOTTOM = 46;
+// filterMode 'none' keeps the y-axis fixed while panning, so the chart doesn't jump on every drag.
+// Wheel zoom needs Ctrl/⌘ so page scrolling is never hijacked; touch devices use the slider only.
 const ZOOM = (start = 0) => [
-  { type: 'inside', start },
   {
-    type: 'slider', start, height: 18, bottom: 4, borderColor: 'transparent', backgroundColor: ink(0.03),
-    fillerColor: alpha(C.violet, 0.14), handleSize: '90%', handleStyle: { color: C.violet2, borderColor: C.violet2 },
-    moveHandleSize: 0, textStyle: { color: C.axis, fontSize: 10 },
-    dataBackground: { lineStyle: { color: alpha(C.violet, 0.5) }, areaStyle: { color: alpha(C.violet, 0.12) } },
-    selectedDataBackground: { lineStyle: { color: C.violet2 }, areaStyle: { color: alpha(C.violet, 0.25) } },
+    type: 'inside', start, end: 100, filterMode: 'none', disabled: TOUCH,
+    zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false, moveOnMouseMove: true, preventDefaultMouseMove: false,
+  },
+  {
+    type: 'slider', start, end: 100, filterMode: 'none', brushSelect: false, realtime: true, throttle: 16,
+    height: 26, bottom: 4, left: 36, right: 36,
+    borderColor: 'transparent', borderRadius: 8, backgroundColor: ink(0.04),
+    fillerColor: alpha(C.violet, 0.16),
+    handleIcon: 'path://M-2.5,-10h5a3,3 0 0 1 3,3v14a3,3 0 0 1 -3,3h-5a3,3 0 0 1 -3,-3v-14a3,3 0 0 1 3,-3zM-1,-4v8M1,-4v8',
+    handleSize: '115%',
+    handleStyle: { color: C.cell, borderColor: C.violet, borderWidth: 1.5, shadowBlur: 8, shadowColor: ink(0.18) },
+    moveHandleSize: 0,
+    emphasis: { handleStyle: { borderColor: C.violet2, borderWidth: 2 } },
+    showDetail: true, textStyle: { color: C.muted, fontSize: 11 },
+    dataBackground: { lineStyle: { color: alpha(C.violet, 0.35) }, areaStyle: { color: alpha(C.violet, 0.08) } },
+    selectedDataBackground: { lineStyle: { color: C.violet }, areaStyle: { color: alpha(C.violet, 0.2) } },
   },
 ];
+const RANGES = [['7', '7 天'], ['30', '30 天'], ['90', '90 天'], ['all', '全部']];
+const rangeStart = (range, span) => (range === 'all' || !span ? 0 : Math.max(0, 100 - (Number(range) / span) * 100));
+
+// Quick range presets: pan the existing chart smoothly instead of re-rendering it.
+function rangeControl(el, chartName, spanDays, onChange) {
+  el.innerHTML = RANGES.map(([v, label]) => `<button data-v="${v}" class="${v === 'all' ? 'on' : ''}">${label}</button>`).join('');
+  el.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    $$('button', el).forEach((b) => b.classList.toggle('on', b === btn));
+    onChange(btn.dataset.v);
+    instances[chartName]?.dispatchAction({ type: 'dataZoom', start: rangeStart(btn.dataset.v, spanDays()), end: 100 });
+  });
+}
 const emptyOption = (text) => ({
   graphic: { type: 'text', left: 'center', top: 'middle', style: { text, fill: C.faint, fontSize: 13, align: 'center', lineHeight: 22 } },
 });
@@ -350,16 +378,20 @@ function renderGrowth(S) {
   $('#growth-note').innerHTML = `Star 总数自 <b>${dateTimeCN(t.since)}</b> 起每 30 分钟精确记录（GitHub 已不再开放历史 stargazer 列表）；Fork 历史完整可查。`;
 
   let mode = 'stars';
+  let range = 'all';
   const titles = { stars: 'Star 总数', forks: 'Fork 累计与每日新增', daily: '每日新增' };
+  const span = () => (mode === 'stars' && S.starLine.length >= 2
+    ? (Date.parse(S.starLine.at(-1)[0]) - Date.parse(S.starLine[0][0])) / 86400e3
+    : s.days.length);
   renderers.growth = () => {
     if (mode === 'stars') {
       if (S.starLine.length < 2) return emptyOption('Star 曲线从现在开始记录，每 30 分钟新增一个数据点');
       return {
-        grid: { ...GRID, bottom: 36 },
+        grid: { ...GRID, bottom: ZOOM_GRID_BOTTOM },
         tooltip: { ...AXIS_TIP, formatter: (p) => `${dateTimeCN(new Date(p[0].value[0]).toISOString())}<br/><b>${fmt(p[0].value[1])}</b> Stars` },
         xAxis: { type: 'time', axisLabel: { ...AXIS.axisLabel, formatter: timeLabel, rich: { d: { color: C.faint, fontSize: 10 } } } },
         yAxis: { type: 'value', scale: true, splitNumber: 4, minInterval: 1 },
-        dataZoom: ZOOM(),
+        dataZoom: ZOOM(rangeStart(range, span())),
         series: [{
           name: 'Stars', type: 'line', data: S.starLine, smooth: S.starLine.length >= 20 ? 0.3 : false, showSymbol: S.starLine.length < 40, symbolSize: 6,
           lineStyle: { width: 2.5, color: grad(C.amber, '#f59e0b', true), shadowColor: alpha(C.amber, 0.4), shadowBlur: 12 },
@@ -369,26 +401,25 @@ function renderGrowth(S) {
     }
     if (mode === 'forks') {
       return {
-        grid: { ...GRID, bottom: 36 },
+        grid: { ...GRID, bottom: ZOOM_GRID_BOTTOM },
         tooltip: AXIS_TIP,
         legend: { top: 0, right: 0 },
         xAxis: { type: 'category', data: s.days, boundaryGap: false },
         yAxis: [{ type: 'value', splitNumber: 4 }, { type: 'value', splitLine: { show: false }, splitNumber: 4 }],
-        dataZoom: ZOOM(),
+        dataZoom: ZOOM(rangeStart(range, span())),
         series: [
           { name: 'Fork 累计', type: 'line', data: s.forksCum, smooth: 0.3, showSymbol: false, lineStyle: { width: 2.5, color: C.cyan }, itemStyle: { color: C.cyan }, areaStyle: { color: grad(alpha(C.cyan, 0.28), alpha(C.cyan, 0)) } },
           { name: '每日新增', type: 'bar', yAxisIndex: 1, data: s.forks, barMaxWidth: 8, itemStyle: { color: alpha(C.violet, 0.65), borderRadius: [3, 3, 0, 0] } },
         ],
       };
     }
-    const first = s.stars.findIndex((v) => v != null);
     return {
-      grid: { ...GRID, bottom: 36 },
+      grid: { ...GRID, bottom: ZOOM_GRID_BOTTOM },
       tooltip: AXIS_TIP,
       legend: { top: 0, right: 0 },
       xAxis: { type: 'category', data: s.days },
       yAxis: { type: 'value', splitNumber: 4 },
-      dataZoom: ZOOM(first > 0 ? Math.max(0, (first / s.days.length) * 100 - 5) : 0),
+      dataZoom: ZOOM(rangeStart(range, span())),
       series: [
         { name: 'Star 净增', type: 'bar', data: s.stars, barMaxWidth: 14, itemStyle: { color: grad(C.amber, alpha(C.amber, 0.3)), borderRadius: [4, 4, 0, 0] } },
         { name: 'Fork 新增', type: 'bar', data: s.forks, barMaxWidth: 14, itemStyle: { color: grad(C.cyan, alpha(C.cyan, 0.3)), borderRadius: [4, 4, 0, 0] } },
@@ -400,6 +431,7 @@ function renderGrowth(S) {
     $('#growth-title').textContent = titles[v];
     draw('growth');
   });
+  rangeControl($('#growth-range'), 'growth', span, (v) => { range = v; });
 
   const peak = h.peakDay ? `${fmt(h.peakDay.value)}` : '积累中';
   $('#growth-stats').innerHTML = [
@@ -526,13 +558,15 @@ function renderHealth(S) {
     metric('外部贡献 PR 占比', [P.externalShare != null ? (P.externalShare * 100).toFixed(0) : '—', '%'], `外部 PR 已合并 ${fmt(P.externalMerged)} 个`, [P.externalShare ?? 0, `linear-gradient(90deg, ${C.cyan}, ${C.violet})`]),
   ].join('');
 
+  let backlogRange = 'all';
+  rangeControl($('#backlog-range'), 'backlog', () => s.days.length, (v) => { backlogRange = v; });
   renderers.backlog = () => ({
-    grid: { ...GRID, bottom: 36 },
+    grid: { ...GRID, bottom: ZOOM_GRID_BOTTOM },
     tooltip: AXIS_TIP,
-    legend: { top: 0, right: 0 },
+    legend: { top: 0, left: 0 },
     xAxis: { type: 'category', data: s.days, boundaryGap: false },
     yAxis: { type: 'value', splitNumber: 4 },
-    dataZoom: ZOOM(),
+    dataZoom: ZOOM(rangeStart(backlogRange, s.days.length)),
     series: [
       { name: '未关闭 PR', type: 'line', data: s.openPrs, smooth: 0.3, showSymbol: false, lineStyle: { width: 2.5, color: C.rose }, itemStyle: { color: C.rose }, areaStyle: { color: grad(alpha(C.rose, 0.25), alpha(C.rose, 0)) } },
       { name: '未关闭 Issue', type: 'line', data: s.openIssues, smooth: 0.3, showSymbol: false, lineStyle: { width: 2.5, color: C.amber }, itemStyle: { color: C.amber }, areaStyle: { color: grad(alpha(C.amber, 0.18), alpha(C.amber, 0)) } },
@@ -601,12 +635,11 @@ function renderCode(S) {
   };
   const wk = weekly(s.days, s.commits, s.additions, s.deletions);
   renderers.weeklyCode = () => ({
-    grid: { ...GRID, bottom: 36 },
+    grid: GRID,
     tooltip: { ...AXIS_TIP, axisPointer: { type: 'shadow' } },
     legend: { top: 0, right: 0 },
     xAxis: { type: 'category', data: wk.labels },
     yAxis: [{ type: 'value', splitNumber: 4 }, { type: 'value', splitLine: { show: false }, splitNumber: 4, axisLabel: { ...AXIS.axisLabel, formatter: short } }],
-    dataZoom: ZOOM(),
     series: [
       { name: 'Commits', type: 'bar', data: wk.values[0], barMaxWidth: 18, itemStyle: { borderRadius: [5, 5, 1, 1], color: grad(C.violet, alpha(C.violet, 0.3)) } },
       { name: '新增行', type: 'line', yAxisIndex: 1, data: wk.values[1], smooth: 0.3, smoothMonotone: 'x', showSymbol: false, lineStyle: { color: C.emerald, width: 2 }, itemStyle: { color: C.emerald } },

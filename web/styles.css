@@ -252,6 +252,10 @@ h2 { margin: 0; font-size: clamp(30px, 3.6vw, 44px); letter-spacing: -0.035em; f
 .seg button:hover { color: var(--text); }
 .seg button.on { background: rgb(var(--ink) / 0.1); color: var(--text); box-shadow: 0 1px 0 rgb(var(--ink) / 0.08) inset, 0 6px 18px -8px rgb(0 0 0 / var(--shadow-a)); }
 .seg.big button { padding: 7px 16px; font-size: 14px; }
+.seg.mini button { padding: 4px 10px; font-size: 12px; }
+.tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.card-head h3 .hint { margin-left: 8px; font-weight: 400; }
+.chart canvas { touch-action: pan-y; }
 
 .stat-stack { display: flex; flex-direction: column; gap: 0; padding: 8px 22px; }
 .stat { padding: 16px 0; border-bottom: 1px solid var(--line); }
