@@ -1,0 +1,49 @@
+name: Keepalive scheduler
+
+# GitHub's own `schedule` trigger is not firing for this repo, so this job
+# dispatches the tracker every 30 minutes and re-dispatches itself before the
+# 6-hour job limit. Dispatches are skipped while native schedules are working.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Dispatch tracker every 30 minutes
+        run: |
+          recent() { # workflow, event, minutes
+            gh run list -w "$1" -e "$2" --created ">=$(date -u -d "-$3 min" +%FT%TZ)" \
+              --json databaseId --jq length
+          }
+          for i in $(seq 1 11); do
+            if [ "$(recent track.yml schedule 40)" = "0" ] && [ "$(recent track.yml workflow_dispatch 20)" = "0" ]; then
+              gh workflow run track.yml --ref main || echo "::warning::dispatch track.yml failed"
+            else
+              echo "track.yml ran recently, skipping"
+            fi
+            # Monday 01:00-01:59 UTC = Monday 09:00 Beijing
+            if [ "$(date -u +%u%H)" = "101" ] && [ "$(recent weekly.yml schedule 120)" = "0" ] && [ "$(recent weekly.yml workflow_dispatch 120)" = "0" ]; then
+              gh workflow run weekly.yml --ref main || echo "::warning::dispatch weekly.yml failed"
+            fi
+            if [ "$i" -lt 11 ]; then sleep 1800; fi
+          done
+
+      - name: Hand over to the next keepalive run
+        if: ${{ !cancelled() }}
+        run: gh workflow run keepalive.yml --ref main
