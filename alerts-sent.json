@@ -3,7 +3,8 @@
   "pr-backlog-2026-12-02",
   "pr-backlog-2026-12-03",
   "pr-backlog-2026-12-04",
-  "pr-backlog-2026-12-05"
+  "pr-backlog-2026-12-05",
+  "pr-backlog-2026-12-06"
  ],
  "issues": [
   {
@@ -23,6 +24,12 @@
    "date": "2026-12-05",
    "title": "PR 积压增长：7 天内 309 → 411",
    "url": "https://github.com/cocofhu00/trace-loopforge/issues/4"
+  },
+  {
+   "id": "pr-backlog-2026-12-06",
+   "date": "2026-12-06",
+   "title": "PR 积压增长：7 天内 318 → 416",
+   "url": "https://github.com/cocofhu00/trace-loopforge/issues/5"
   }
  ]
 }
