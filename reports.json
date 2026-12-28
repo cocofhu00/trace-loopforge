@@ -1,5 +1,18 @@
 [
  {
+  "week": "2026-W52",
+  "from": "2026-12-21",
+  "to": "2026-12-27",
+  "title": "LoopForge 周报 2026-W52：Star +204，Fork +76，PR 合并 9，Commit 9",
+  "url": "https://github.com/cocofhu00/trace-loopforge/issues/11",
+  "stats": {
+   "stars": 204,
+   "forks": 76,
+   "prsMerged": 9,
+   "commits": 9
+  }
+ },
+ {
   "week": "2026-W51",
   "from": "2026-12-14",
   "to": "2026-12-20",
